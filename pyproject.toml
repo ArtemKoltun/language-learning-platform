@@ -4,10 +4,17 @@ version = "0.1.0"
 description = "Offline Japanese practice with spaced repetition"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["llp-native==0.1.0", "PyYAML>=6,<7"]
+dependencies = [
+    "llp-native==0.1.0",
+    "PyYAML>=6,<7",
+    "fastapi>=0.115,<1",
+    "pydantic>=2.10,<3",
+    "uvicorn>=0.34,<1",
+]
 
 [project.scripts]
 llp-import-catalog = "llp.bootstrap:import_catalog_main"
+llp-study = "llp.bootstrap:study_main"
 
 [tool.poetry]
 packages = [{ include = "llp", from = "backend" }]
@@ -21,6 +28,7 @@ build-backend = "poetry.core.masonry.api"
 
 [dependency-groups]
 dev = [
+    "httpx2>=2,<3",
     "mypy>=1.18,<2",
     "pytest>=9,<10",
     "ruff>=0.14,<1",
