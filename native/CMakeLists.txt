@@ -1,0 +1,26 @@
+cmake_minimum_required(VERSION 3.20)
+project(llp_native LANGUAGES CXX)
+
+option(LLP_BUILD_PYTHON "Build the pybind11 extension" OFF)
+
+add_library(llp_scheduler STATIC src/memory_model.cpp src/scheduler.cpp)
+target_include_directories(llp_scheduler PUBLIC include)
+target_compile_features(llp_scheduler PUBLIC cxx_std_20)
+set_target_properties(llp_scheduler PROPERTIES CXX_EXTENSIONS OFF POSITION_INDEPENDENT_CODE ON)
+
+if(LLP_BUILD_PYTHON)
+    set(PYBIND11_FINDPYTHON ON)
+    find_package(pybind11 CONFIG REQUIRED)
+    pybind11_add_module(_core bindings/module.cpp)
+    target_link_libraries(_core PRIVATE llp_scheduler)
+    set_target_properties(_core PROPERTIES CXX_EXTENSIONS OFF)
+    install(TARGETS _core LIBRARY DESTINATION llp_native RUNTIME DESTINATION llp_native)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(llp_scheduler_tests tests/test_scheduler.cpp)
+    target_link_libraries(llp_scheduler_tests PRIVATE llp_scheduler)
+    set_target_properties(llp_scheduler_tests PROPERTIES CXX_EXTENSIONS OFF)
+    add_test(NAME llp_scheduler COMMAND llp_scheduler_tests)
+endif()
