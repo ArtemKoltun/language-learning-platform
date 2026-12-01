@@ -1,5 +1,6 @@
 #include "llp/scheduler.hpp"
 
+#include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
 
@@ -10,21 +11,24 @@ using namespace llp::study;
 PYBIND11_MODULE(_core, module) {
     module.doc() = "Memory model and card scheduling rules";
 
-    py::enum_<CardPhase>(module, "CardPhase")
+    py::native_enum<CardPhase>(module, "CardPhase", "enum.Enum")
         .value("UNSEEN", CardPhase::unseen)
         .value("LEARNING", CardPhase::learning)
         .value("REVIEW", CardPhase::review)
-        .value("RELEARNING", CardPhase::relearning);
+        .value("RELEARNING", CardPhase::relearning)
+        .finalize();
 
-    py::enum_<AnswerVerdict>(module, "AnswerVerdict")
+    py::native_enum<AnswerVerdict>(module, "AnswerVerdict", "enum.Enum")
         .value("CORRECT", AnswerVerdict::correct)
         .value("INCORRECT", AnswerVerdict::incorrect)
         .value("DONT_KNOW", AnswerVerdict::dont_know)
-        .value("UNVERIFIED", AnswerVerdict::unverified);
+        .value("UNVERIFIED", AnswerVerdict::unverified)
+        .finalize();
 
-    py::enum_<FirstRecall>(module, "FirstRecall")
+    py::native_enum<FirstRecall>(module, "FirstRecall", "enum.Enum")
         .value("REMEMBERED", FirstRecall::remembered)
-        .value("NOT_REMEMBERED", FirstRecall::not_remembered);
+        .value("NOT_REMEMBERED", FirstRecall::not_remembered)
+        .finalize();
 
     constexpr MemoryParameters memory_defaults;
     py::class_<MemoryParameters>(module, "MemoryParameters")

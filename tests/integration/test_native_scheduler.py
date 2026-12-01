@@ -14,8 +14,8 @@ def test_native_scheduler_round_trip() -> None:
     scheduler = Scheduler()
     initial = scheduler.record_attempt(CardState(), Attempt(AnswerVerdict.CORRECT))
     assert initial is not None
-    assert initial.first_recall == FirstRecall.REMEMBERED
-    assert initial.state.phase == CardPhase.REVIEW
+    assert initial.first_recall is FirstRecall.REMEMBERED
+    assert initial.state.phase is CardPhase.REVIEW
     assert initial.state.strength == 1.0
     assert initial.interval_days == pytest.approx(1.9052833988603048)
 
@@ -23,7 +23,7 @@ def test_native_scheduler_round_trip() -> None:
         initial.state, Attempt(AnswerVerdict.DONT_KNOW, elapsed_days=initial.interval_days)
     )
     assert failed is not None
-    assert failed.state.phase == CardPhase.RELEARNING
+    assert failed.state.phase is CardPhase.RELEARNING
     assert failed.predicted_retention == pytest.approx(0.9)
     assert failed.state.strength == pytest.approx(0.55)
     assert failed.first_recall is None

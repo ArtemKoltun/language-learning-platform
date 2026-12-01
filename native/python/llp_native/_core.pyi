@@ -1,20 +1,21 @@
-from typing import ClassVar
+from enum import Enum
+from typing import Never, Self
 
-class CardPhase:
-    UNSEEN: ClassVar[CardPhase]
-    LEARNING: ClassVar[CardPhase]
-    REVIEW: ClassVar[CardPhase]
-    RELEARNING: ClassVar[CardPhase]
+class CardPhase(Enum):
+    UNSEEN = ...
+    LEARNING = ...
+    REVIEW = ...
+    RELEARNING = ...
 
-class AnswerVerdict:
-    CORRECT: ClassVar[AnswerVerdict]
-    INCORRECT: ClassVar[AnswerVerdict]
-    DONT_KNOW: ClassVar[AnswerVerdict]
-    UNVERIFIED: ClassVar[AnswerVerdict]
+class AnswerVerdict(Enum):
+    CORRECT = ...
+    INCORRECT = ...
+    DONT_KNOW = ...
+    UNVERIFIED = ...
 
-class FirstRecall:
-    REMEMBERED: ClassVar[FirstRecall]
-    NOT_REMEMBERED: ClassVar[FirstRecall]
+class FirstRecall(Enum):
+    REMEMBERED = ...
+    NOT_REMEMBERED = ...
 
 class MemoryParameters:
     def __init__(
@@ -62,6 +63,7 @@ class SchedulerConfig:
     ) -> None: ...
 
 class ScheduleUpdate:
+    def __new__(cls, _internal: Never, /) -> Self: ...
     @property
     def state(self) -> CardState: ...
     @property
