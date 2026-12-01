@@ -4,7 +4,10 @@ version = "0.1.0"
 description = "Offline Japanese practice with spaced repetition"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["llp-native==0.1.0"]
+dependencies = ["llp-native==0.1.0", "PyYAML>=6,<7"]
+
+[project.scripts]
+llp-import-catalog = "llp.bootstrap:import_catalog_main"
 
 [tool.poetry]
 packages = [{ include = "llp", from = "backend" }]
@@ -21,6 +24,7 @@ dev = [
     "mypy>=1.18,<2",
     "pytest>=9,<10",
     "ruff>=0.14,<1",
+    "types-PyYAML>=6,<7",
 ]
 
 [tool.ruff]
