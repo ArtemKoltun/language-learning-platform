@@ -1,0 +1,17 @@
+[build-system]
+requires = ["scikit-build-core>=0.11,<2", "pybind11>=3,<4"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "llp-native"
+version = "0.1.0"
+description = "C++ memory model and review scheduler for Language Learning Platform"
+requires-python = ">=3.12,<3.13"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+wheel.packages = ["python/llp_native"]
+
+[tool.scikit-build.cmake.define]
+LLP_BUILD_PYTHON = "ON"
+BUILD_TESTING = "OFF"

@@ -45,3 +45,12 @@ jobs:
 
       - name: Test
         run: poetry run pytest
+
+      - name: Configure C++ tests
+        run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build C++ tests
+        run: cmake --build build/native --config Release --parallel 2
+
+      - name: Test C++ scheduler
+        run: ctest --test-dir build/native -C Release --output-on-failure

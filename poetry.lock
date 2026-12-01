@@ -163,6 +163,20 @@ files = [
 mypy_extensions = ">=1.2.0"
 
 [[package]]
+name = "llp-native"
+version = "0.1.0"
+description = "C++ memory model and review scheduler for Language Learning Platform"
+optional = false
+python-versions = ">=3.12,<3.13"
+groups = ["main"]
+files = []
+develop = false
+
+[package.source]
+type = "directory"
+url = "native"
+
+[[package]]
 name = "mypy"
 version = "1.20.2"
 description = "Optional static typing for Python"
@@ -363,4 +377,4 @@ files = [
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.13"
-content-hash = "1a4f13f2e4e48f3f6ffabb24e1efe52274f12304833fe2d7b007bdc51521f954"
+content-hash = "d5c192227055bd6d00eb17b5348a0e4859a1132d4d92374e9b9bb77b2bf3fc21"
