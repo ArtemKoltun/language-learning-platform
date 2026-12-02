@@ -16,6 +16,8 @@ from fastapi.staticfiles import StaticFiles
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
+from llp.modules.statistics.http import statistics_router
+from llp.modules.statistics.sqlite import SqliteDailyStatistics
 from llp.modules.study.adapters.http import study_router
 from llp.modules.study.adapters.native import NativeReviewPolicy
 from llp.modules.study.adapters.sqlite import SqliteStudy
@@ -67,6 +69,13 @@ def create_study_app(
         study_router(
             SelectNext(SqliteCatalog(database), store, now),
             SubmitAnswer(store, NativeReviewPolicy(), now),
+        )
+    )
+    app.include_router(
+        statistics_router(
+            store,
+            SqliteDailyStatistics(database).counts_for_day,
+            lambda: now().astimezone(UTC).date(),
         )
     )
     if frontend is not None:

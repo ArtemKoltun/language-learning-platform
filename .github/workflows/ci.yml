@@ -46,6 +46,15 @@ jobs:
       - name: Test
         run: poetry run pytest
 
+      - name: Test Kafka outage and replay
+        if: runner.os == 'Linux'
+        timeout-minutes: 8
+        env:
+          LLP_KAFKA_E2E: '1'
+        run: |
+          poetry install --no-interaction --extras kafka
+          poetry run pytest tests/integration/test_kafka_broker.py
+
       - name: Configure C++ tests
         run: cmake -S native -B build/native -DCMAKE_BUILD_TYPE=Release
 

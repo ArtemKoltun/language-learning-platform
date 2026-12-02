@@ -15,6 +15,10 @@ dependencies = [
 [project.scripts]
 llp-import-catalog = "llp.bootstrap:import_catalog_main"
 llp-study = "llp.bootstrap:study_main"
+llp-kafka = "llp.kafka_worker:main"
+
+[project.optional-dependencies]
+kafka = ["confluent-kafka>=2.12,<3"]
 
 [tool.poetry]
 packages = [{ include = "llp", from = "backend" }]
@@ -33,6 +37,7 @@ dev = [
     "pytest>=9,<10",
     "ruff>=0.14,<1",
     "types-PyYAML>=6,<7",
+    "types-confluent-kafka>=1.4,<2",
 ]
 
 [tool.ruff]
