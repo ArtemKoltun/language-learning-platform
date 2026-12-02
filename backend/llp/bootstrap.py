@@ -11,6 +11,7 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
@@ -49,7 +50,12 @@ def import_catalog_main() -> int:
     return 0
 
 
-def create_study_app(database: Path, clock: Callable[[], datetime] | None = None) -> FastAPI:
+def create_study_app(
+    database: Path,
+    clock: Callable[[], datetime] | None = None,
+    *,
+    frontend: Path | None = None,
+) -> FastAPI:
     def utc_now() -> datetime:
         return datetime.now(UTC)
 
@@ -63,6 +69,8 @@ def create_study_app(database: Path, clock: Callable[[], datetime] | None = None
             SubmitAnswer(store, NativeReviewPolicy(), now),
         )
     )
+    if frontend is not None:
+        app.mount("/", StaticFiles(directory=frontend, html=True), name="study-ui")
     return app
 
 
@@ -70,6 +78,10 @@ def study_main() -> int:
     parser = argparse.ArgumentParser(description="Run the local study API")
     parser.add_argument("--database", type=Path, required=True, help="SQLite database path")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--frontend", type=Path, help="Directory containing the built study UI")
     args = parser.parse_args()
-    uvicorn.run(create_study_app(args.database), host="127.0.0.1", port=args.port)
+    if args.frontend is not None and not (args.frontend / "index.html").is_file():
+        parser.error("--frontend must point to a built UI directory containing index.html")
+    app = create_study_app(args.database, frontend=args.frontend)
+    uvicorn.run(app, host="127.0.0.1", port=args.port)
     return 0

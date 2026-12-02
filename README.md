@@ -33,6 +33,7 @@ poetry run pytest
 | `backend/llp/modules/catalog/` | Импорт учебных материалов и контракт чтения каталога. |
 | `backend/llp/modules/study/` | Выдача карточки, отправка ответа и сохранение расписания. |
 | `native/` | Модель памяти, планирование одной карточки, биндинги и тесты C++. |
+| `frontend/` | Экран занятия на React и TypeScript. |
 | `tests/` | Проверки Python и вызова установленного расширения `llp_native`. |
 | `.github/workflows/` | Проверки PR в `dev` и `main` на Linux и Windows. |
 
@@ -64,13 +65,22 @@ poetry run llp-import-catalog --database catalog.sqlite3 --vault "/path/to/obsid
 
 ## Учебная сессия
 
-После импорта запусти API на том же файле SQLite.
+После импорта встроенного урока собери интерфейс с Node.js 24 и запусти приложение
+на том же файле SQLite.
 
 ```bash
-poetry run llp-study --database catalog.sqlite3
+npm --prefix frontend ci
+npm --prefix frontend run build
+poetry run llp-study --database catalog.sqlite3 --frontend frontend/dist
 ```
 
-Для ручной проверки открой [Swagger UI](http://127.0.0.1:8000/docs).
+Занятие открывается на [127.0.0.1:8000](http://127.0.0.1:8000). Браузер показывает
+уроки, собирает письменный ответ и отображает результат с датой следующего повтора.
+Интерфейс и API после сборки работают локально через один сервер.
+
+Для разработки интерфейса запусти `poetry run llp-study --database catalog.sqlite3`
+и `npm --prefix frontend run dev` в разных терминалах. Vite перенаправляет запросы
+`/api` в локальный API. Для ручной проверки API открой [Swagger UI](http://127.0.0.1:8000/docs).
 
 | Запрос | Результат |
 | --- | --- |
