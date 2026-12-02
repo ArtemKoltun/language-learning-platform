@@ -1,0 +1,64 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #202c29;
+  background: #f3f5ef;
+  font-synthesis: none;
+  --surface: #fff;
+  --ink: #202c29;
+  --muted: #566761;
+  --accent: #205548;
+  --accent-hover: #144136;
+  --border: #d5dfd9;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 280px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #477c69;
+  outline-offset: 3px;
+}
+
+.shell {
+  max-width: 1072px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 52px);
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: clamp(24px, 5vw, 52px);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.2vw, 1.4rem);
+  letter-spacing: -0.035em;
+}
+
+.app-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  place-items: center;
+  border-radius: 12px;
+  background: var(--accent);
+  color: white;
+  font-size: 1.4rem;
+  line-height: 1;
+}

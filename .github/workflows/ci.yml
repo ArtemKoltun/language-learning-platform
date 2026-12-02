@@ -54,3 +54,39 @@ jobs:
 
       - name: Test C++ scheduler
         run: ctest --test-dir build/native -C Release --output-on-failure
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend
+        run: npm --prefix frontend ci --no-audit --no-fund
+
+      - name: Check frontend
+        working-directory: frontend
+        shell: bash
+        run: |
+          npm run lint
+          npm run format:check
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: Install Chromium
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+
+      - name: Test study in Chromium
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          database="$RUNNER_TEMP/study-browser.sqlite3"
+          poetry run llp-import-catalog --database "$database"
+          poetry run llp-study --database "$database" --frontend frontend/dist --port 8137 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:8137/ --output "$RUNNER_TEMP/study-index.html"
+          npm --prefix frontend run test:e2e

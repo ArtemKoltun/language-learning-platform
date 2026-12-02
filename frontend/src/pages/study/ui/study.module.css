@@ -1,0 +1,200 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(185px, 234px) minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 46px);
+  align-items: start;
+}
+
+.sidebar h2 {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.sidebar p,
+.card p {
+  line-height: 1.55;
+}
+
+.lessons {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.lesson {
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 13px 15px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--ink);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.lesson[aria-pressed="true"],
+.lesson:hover:enabled {
+  border-color: #c8d8cf;
+  background: #e7efe8;
+}
+
+.lesson span {
+  font-weight: 650;
+}
+.lesson small {
+  color: var(--muted);
+}
+
+.card {
+  min-height: 320px;
+  padding: clamp(22px, 6vw, 52px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 18px 45px #263a2910;
+  overflow-wrap: anywhere;
+}
+
+.card h2 {
+  margin: 0 0 24px;
+  font-size: clamp(1.55rem, 5vw, 2.45rem);
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+}
+
+.card p {
+  margin: 0 0 24px;
+  color: var(--muted);
+}
+.card .instruction {
+  margin-bottom: 12px;
+}
+.card .prompt {
+  font-size: clamp(2.15rem, 8vw, 4rem);
+}
+
+.form {
+  display: grid;
+  gap: 10px;
+}
+.form p {
+  margin: 0;
+  color: #9c3523;
+}
+.label {
+  font-weight: 650;
+  font-size: 0.92rem;
+}
+
+.answerInput {
+  width: 100%;
+  min-height: 54px;
+  padding: 12px 15px;
+  border: 1px solid #aebfb5;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #fbfcfa;
+  font-size: 1.24rem;
+}
+
+.answerInput::placeholder {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.primary {
+  color: white;
+  background: var(--accent);
+}
+.primary:hover:enabled {
+  background: var(--accent-hover);
+}
+.secondary {
+  color: var(--accent);
+  border-color: var(--border);
+  background: white;
+}
+.secondary:hover:enabled {
+  background: #edf4ed;
+}
+.primary:disabled,
+.secondary:disabled,
+.lesson:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.card .correct,
+.card .retry {
+  font-size: 1.15rem;
+  letter-spacing: 0;
+  margin-bottom: 12px;
+}
+.correct {
+  color: var(--accent);
+}
+.retry {
+  color: #8d4b28;
+}
+.card .japanese {
+  color: var(--ink);
+  font-size: clamp(2.2rem, 8vw, 4rem);
+  line-height: 1.15;
+}
+.details {
+  display: grid;
+  gap: 12px 24px;
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
+  margin: 0 0 24px;
+}
+.details dt {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.details dd {
+  margin: 3px 0 0;
+  font-weight: 650;
+}
+.details:empty {
+  display: none;
+}
+
+@media (max-width: 650px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .sidebar h2 {
+    margin-bottom: 8px;
+  }
+  .card {
+    min-height: 272px;
+    border-radius: 18px;
+  }
+}
