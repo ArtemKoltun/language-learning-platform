@@ -1,14 +1,25 @@
-"""Wire the catalog import command to its filesystem and database adapters."""
+"""Connect application use cases to their runtime adapters."""
 
 import argparse
 import sqlite3
 import sys
+from collections.abc import Callable
+from datetime import UTC, datetime
 from importlib.resources import as_file, files
 from pathlib import Path
+
+import uvicorn
+from fastapi import FastAPI
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
+from llp.modules.study.adapters.http import study_router
+from llp.modules.study.adapters.native import NativeReviewPolicy
+from llp.modules.study.adapters.sqlite import SqliteStudy
+from llp.modules.study.application.select_next import SelectNext
+from llp.modules.study.application.submit_answer import SubmitAnswer
 
 
 def import_catalog_main() -> int:
@@ -35,4 +46,30 @@ def import_catalog_main() -> int:
         f"Imported {len(snapshot.lessons)} lesson(s), {len(snapshot.vocabulary)} word(s), "
         f"and {len(snapshot.grammar)} grammar rule(s)."
     )
+    return 0
+
+
+def create_study_app(database: Path, clock: Callable[[], datetime] | None = None) -> FastAPI:
+    def utc_now() -> datetime:
+        return datetime.now(UTC)
+
+    now = clock if clock is not None else utc_now
+    store = SqliteStudy(database)
+    app = FastAPI(title="Language Learning Platform")
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.include_router(
+        study_router(
+            SelectNext(SqliteCatalog(database), store, now),
+            SubmitAnswer(store, NativeReviewPolicy(), now),
+        )
+    )
+    return app
+
+
+def study_main() -> int:
+    parser = argparse.ArgumentParser(description="Run the local study API")
+    parser.add_argument("--database", type=Path, required=True, help="SQLite database path")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    uvicorn.run(create_study_app(args.database), host="127.0.0.1", port=args.port)
     return 0
