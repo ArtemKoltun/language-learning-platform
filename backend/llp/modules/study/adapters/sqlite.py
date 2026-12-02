@@ -2,12 +2,13 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID
 
 from ..application.ports import StudyTransaction
 from ..domain import AnswerResult, FirstRecall, Phase, Presentation, Progress, Submission, Verdict
+from .outbox import initialize_outbox
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS study_progress (
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS study_attempts (
     first_recall TEXT,
     predicted_retention REAL
 );
+CREATE INDEX IF NOT EXISTS study_attempts_by_day ON study_attempts (answered_at, verdict);
 """
 
 
@@ -52,6 +54,20 @@ class SqliteStudy:
         self._path = path
         with closing(sqlite3.connect(path, autocommit=True)) as conn:
             conn.executescript(_SCHEMA)
+            initialize_outbox(conn)
+
+    def counts_for_day(self, day: date) -> dict[Verdict, int]:
+        since = datetime.combine(day, time.min, tzinfo=UTC)
+        until = datetime.combine(day, time.max, tzinfo=UTC)
+        with closing(sqlite3.connect(self._path, autocommit=True)) as conn:
+            rows = conn.execute(
+                """
+                SELECT verdict, COUNT(*) FROM study_attempts
+                WHERE answered_at >= ? AND answered_at <= ? GROUP BY verdict
+                """,
+                (since.isoformat(), until.isoformat()),
+            )
+            return {Verdict(verdict): count for verdict, count in rows}
 
     @contextmanager
     def transaction(self) -> Iterator[StudyTransaction]:
@@ -215,4 +231,8 @@ class _Session:
                     progress.version,
                 ),
             )
+        self._conn.execute(
+            "INSERT INTO study_attempt_outbox (event_id, occurred_at, verdict) VALUES (?, ?, ?)",
+            (str(card.id), answered_at.isoformat(), result.verdict),
+        )
         self.close(card.id)
