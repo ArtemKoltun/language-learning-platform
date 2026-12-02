@@ -4,9 +4,9 @@ from collections.abc import Iterator
 from contextlib import closing, contextmanager
 from dataclasses import asdict
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import NotRequired, TypedDict, cast
 
-from ..domain import CatalogSnapshot, GrammarRule, Lesson, Vocabulary
+from ..domain import CatalogSnapshot, GrammarExercise, GrammarRule, Lesson, Vocabulary
 
 
 class _StoredVocabulary(TypedDict):
@@ -23,10 +23,18 @@ class _StoredLesson(TypedDict):
     grammar_ids: list[str]
 
 
+class _StoredExercise(TypedDict):
+    id: str
+    prompt_ru: str
+    before_particle_ja: str
+    after_particle_ja: list[str]
+
+
 class _StoredRule(TypedDict):
     id: str
     title: str
     construction_id: str
+    exercises: NotRequired[list[_StoredExercise]]
 
 
 class _StoredSnapshot(TypedDict):
@@ -78,7 +86,23 @@ class SqliteCatalog:
                 )
                 for item in data["vocabulary"]
             ),
-            grammar=tuple(GrammarRule(**rule) for rule in data["grammar"]),
+            grammar=tuple(
+                GrammarRule(
+                    rule["id"],
+                    rule["title"],
+                    rule["construction_id"],
+                    tuple(
+                        GrammarExercise(
+                            exercise["id"],
+                            exercise["prompt_ru"],
+                            exercise["before_particle_ja"],
+                            tuple(exercise["after_particle_ja"]),
+                        )
+                        for exercise in rule.get("exercises", [])
+                    ),
+                )
+                for rule in data["grammar"]
+            ),
             lessons=tuple(
                 Lesson(
                     item["id"],

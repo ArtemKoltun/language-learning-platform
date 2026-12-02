@@ -5,7 +5,7 @@ description = "Offline Japanese practice with spaced repetition"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "llp-native==0.1.0",
+    "llp-native==0.2.0",
     "PyYAML>=6,<7",
     "fastapi>=0.115,<1",
     "pydantic>=2.10,<3",

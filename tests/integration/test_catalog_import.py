@@ -127,11 +127,11 @@ def test_cli_imports_bundled_lesson(
     monkeypatch.setattr(sys, "argv", ["llp-import-catalog", "--database", str(database)])
 
     assert import_catalog_main() == 0
-    assert "Imported 1 lesson(s), 3 word(s), and 1 grammar rule(s)." in capsys.readouterr().out
+    assert "Imported 1 lesson(s), 3 word(s), and 2 grammar rule(s)." in capsys.readouterr().out
     catalog = SqliteCatalog(database).load()
     assert catalog is not None
     assert catalog.vocabulary[0].accepted_ja == ("かばん", "鞄")
-    assert catalog.lessons[0].grammar_ids == (catalog.grammar[0].id,)
+    assert catalog.lessons[0].grammar_ids == ("demo-topic-wa-desu", "demo-noun-no-noun")
 
 
 def test_cli_reports_bad_vault(

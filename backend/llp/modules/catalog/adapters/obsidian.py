@@ -6,7 +6,7 @@ import yaml
 from yaml.nodes import MappingNode, Node, ScalarNode
 
 from ..application.import_vault import CatalogImportError, CatalogNote
-from ..domain import GrammarRule, Lesson, Vocabulary
+from ..domain import GrammarExercise, GrammarRule, Lesson, Vocabulary
 
 _SECTIONS = (
     ("Vocabulary", "vocabulary"),
@@ -60,6 +60,34 @@ def _texts(metadata: dict[str, object], field: str) -> tuple[str, ...]:
     return tuple(_text(value, field) for value in values)
 
 
+def _exercises(metadata: dict[str, object]) -> tuple[GrammarExercise, ...]:
+    values = metadata.get("exercises", [])
+    if not isinstance(values, list):
+        raise ValueError("exercises must be a list of mappings")
+    exercises: list[GrammarExercise] = []
+    seen: set[str] = set()
+    for value in values:
+        if not isinstance(value, dict):
+            raise ValueError("each grammar exercise must be a mapping")
+        entry = cast(dict[str, object], value)
+        exercise_id = _text(entry.get("id"), "exercises.id")
+        if exercise_id in seen:
+            raise ValueError(f"duplicate grammar exercise ID {exercise_id!r}")
+        seen.add(exercise_id)
+        endings = _texts(entry, "after_particle_ja")
+        if not endings:
+            raise ValueError(f"exercise {exercise_id!r} must have an after_particle_ja variant")
+        exercises.append(
+            GrammarExercise(
+                exercise_id,
+                _text(entry.get("prompt_ru"), "exercises.prompt_ru"),
+                _text(entry.get("before_particle_ja"), "exercises.before_particle_ja"),
+                endings,
+            )
+        )
+    return tuple(exercises)
+
+
 def _material(path: Path, expected_type: str) -> Vocabulary | GrammarRule | Lesson:
     metadata = _read_frontmatter(path)
     if metadata.get("pair") != "ru-ja":
@@ -81,7 +109,10 @@ def _material(path: Path, expected_type: str) -> Vocabulary | GrammarRule | Less
     title = _text(metadata.get("title"), "title")
     if expected_type == "grammar":
         return GrammarRule(
-            material_id, title, _text(metadata.get("construction_id"), "construction_id")
+            material_id,
+            title,
+            _text(metadata.get("construction_id"), "construction_id"),
+            _exercises(metadata),
         )
 
     return Lesson(
