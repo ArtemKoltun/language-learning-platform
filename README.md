@@ -34,10 +34,33 @@ poetry run pytest
 | `backend/llp/modules/study/` | Выдача карточки, отправка ответа и сохранение расписания. |
 | `native/` | Модель памяти, планирование одной карточки, биндинги и тесты C++. |
 | `frontend/` | Экран занятия на React и TypeScript. |
+| `vaults/` | Самостоятельные учебные наборы в JSON. |
 | `tests/` | Проверки Python и вызова установленного расширения `llp_native`. |
 | `.github/workflows/` | Проверки PR в `dev` и `main` на Linux и Windows. |
 
 ## Импорт карточек
+
+Чтобы запустить демонстрационный урок «Природа» из терминала VS Code, выполни из корня проекта:
+
+```bash
+poetry install
+npm --prefix frontend ci
+npm --prefix frontend run build
+poetry run llp-import-catalog --database defense.sqlite3 --catalog vaults/ru-ja-vault.json
+poetry run llp-study --database defense.sqlite3 --frontend frontend/dist
+```
+
+Открой [127.0.0.1:8000](http://127.0.0.1:8000). Урок содержит четыре слова и два
+грамматических упражнения. В режиме «Слова» для «снег» подходят `雪` и `ゆき`.
+В режиме «Грамматика» введи `これわ山です` в ответ на «Это гора.», чтобы увидеть
+подсказку о частице `は`.
+
+[Файл набора](vaults/ru-ja-vault.json) содержит код пары `pair` и списки
+`vocabulary`, `grammar`, `lessons`. Импортёр поддерживает пару `ru-ja`.
+Урок ссылается на слова и правила по ID. При редактировании карточки сохраняй её
+ID, чтобы история повторов в той же базе осталась привязана к ней.
+
+### Встроенный урок и Markdown
 
 После `poetry install` можно загрузить встроенный урок или свой Vault. Параметр
 `--vault` принимает корень хранилища Obsidian, в котором находится папка `Languages`.

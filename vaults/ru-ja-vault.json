@@ -1,0 +1,70 @@
+{
+  "pair": "ru-ja",
+  "vocabulary": [
+    {
+      "id": "demo-nature-snow",
+      "prompt_ru": "снег",
+      "answer_ja": "雪",
+      "accepted_ja": ["ゆき"]
+    },
+    {
+      "id": "demo-nature-mountain",
+      "prompt_ru": "гора",
+      "answer_ja": "山",
+      "accepted_ja": ["やま"]
+    },
+    {
+      "id": "demo-nature-river",
+      "prompt_ru": "река",
+      "answer_ja": "川",
+      "accepted_ja": ["かわ"]
+    },
+    {
+      "id": "demo-nature-sea",
+      "prompt_ru": "море",
+      "answer_ja": "海",
+      "accepted_ja": ["うみ"]
+    }
+  ],
+  "grammar": [
+    {
+      "id": "demo-nature-topic",
+      "title": "Утверждение X は Y です",
+      "construction_id": "topic-wa-desu",
+      "exercises": [
+        {
+          "id": "this-is-a-mountain",
+          "prompt_ru": "Это гора.",
+          "before_particle_ja": "これ",
+          "after_particle_ja": ["山です", "やまです"]
+        }
+      ]
+    },
+    {
+      "id": "demo-nature-link",
+      "title": "Связь существительных через の",
+      "construction_id": "noun-no-noun",
+      "exercises": [
+        {
+          "id": "river-water",
+          "prompt_ru": "Речная вода.",
+          "before_particle_ja": "川",
+          "after_particle_ja": ["水", "みず"]
+        }
+      ]
+    }
+  ],
+  "lessons": [
+    {
+      "id": "demo-nature",
+      "title": "Природа",
+      "vocabulary_ids": [
+        "demo-nature-snow",
+        "demo-nature-mountain",
+        "demo-nature-river",
+        "demo-nature-sea"
+      ],
+      "grammar_ids": ["demo-nature-topic", "demo-nature-link"]
+    }
+  ]
+}

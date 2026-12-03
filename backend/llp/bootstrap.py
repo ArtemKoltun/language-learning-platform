@@ -13,6 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from llp.modules.catalog.adapters.json_catalog import JsonCatalog
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
@@ -31,19 +32,23 @@ from llp.modules.study.application.submit_answer import SubmitAnswer
 def import_catalog_main() -> int:
     parser = argparse.ArgumentParser(description="Import an RU-JA catalog")
     parser.add_argument("--database", type=Path, required=True, help="SQLite database path")
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--catalog", type=Path, help="JSON catalog file")
+    source.add_argument(
         "--vault", type=Path, help="Obsidian vault root (defaults to the demo vault)"
     )
     args = parser.parse_args()
     store = SqliteCatalog(args.database)
 
     try:
-        if args.vault is None:
+        if args.catalog is not None:
+            snapshot = import_catalog(JsonCatalog(args.catalog), store)
+        elif args.vault is not None:
+            snapshot = import_catalog(ObsidianVault(args.vault), store)
+        else:
             demo = files("llp").joinpath("modules", "catalog", "adapters", "demo_vault")
             with as_file(demo) as path:
                 snapshot = import_catalog(ObsidianVault(path), store)
-        else:
-            snapshot = import_catalog(ObsidianVault(args.vault), store)
     except (CatalogImportError, OSError, sqlite3.Error) as error:
         print(f"Import failed: {error}", file=sys.stderr)
         return 1
