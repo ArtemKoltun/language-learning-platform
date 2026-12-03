@@ -198,3 +198,12 @@
     border-radius: 18px;
   }
 }
+.grammarAnswers {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 24px;
+  padding: 0;
+  list-style: none;
+  color: var(--ink);
+  font-size: clamp(1.15rem, 3.5vw, 1.65rem);
+}

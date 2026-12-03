@@ -41,7 +41,31 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: clamp(24px, 5vw, 52px);
+  margin-bottom: 20px;
+}
+
+.practice-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: clamp(20px, 4vw, 36px);
+}
+
+.practice-modes button {
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--accent);
+  background: var(--surface);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.practice-modes button[aria-pressed="true"] {
+  color: white;
+  border-color: var(--accent);
+  background: var(--accent);
 }
 
 .app-header h1 {

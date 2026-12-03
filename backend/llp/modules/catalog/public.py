@@ -2,9 +2,16 @@
 
 from typing import Protocol
 
-from .domain import CatalogSnapshot, GrammarRule, Lesson, Vocabulary
+from .domain import CatalogSnapshot, GrammarExercise, GrammarRule, Lesson, Vocabulary
 
-__all__ = ["CatalogReader", "CatalogSnapshot", "GrammarRule", "Lesson", "Vocabulary"]
+__all__ = [
+    "CatalogReader",
+    "CatalogSnapshot",
+    "GrammarExercise",
+    "GrammarRule",
+    "Lesson",
+    "Vocabulary",
+]
 
 
 class CatalogReader(Protocol):

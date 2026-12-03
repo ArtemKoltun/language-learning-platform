@@ -16,6 +16,9 @@ from fastapi.staticfiles import StaticFiles
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
+from llp.modules.grammar.http import grammar_router
+from llp.modules.grammar.native import NativeGrammarChecker
+from llp.modules.grammar.practice import GrammarPractice
 from llp.modules.statistics.http import statistics_router
 from llp.modules.statistics.sqlite import SqliteDailyStatistics
 from llp.modules.study.adapters.http import study_router
@@ -63,14 +66,16 @@ def create_study_app(
 
     now = clock if clock is not None else utc_now
     store = SqliteStudy(database)
+    catalog = SqliteCatalog(database)
     app = FastAPI(title="Language Learning Platform")
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.include_router(
         study_router(
-            SelectNext(SqliteCatalog(database), store, now),
+            SelectNext(catalog, store, now),
             SubmitAnswer(store, NativeReviewPolicy(), now),
         )
     )
+    app.include_router(grammar_router(GrammarPractice(catalog, NativeGrammarChecker())))
     app.include_router(
         statistics_router(
             store,

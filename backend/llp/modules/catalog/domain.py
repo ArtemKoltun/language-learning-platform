@@ -10,10 +10,19 @@ class Vocabulary:
 
 
 @dataclass(frozen=True, slots=True)
+class GrammarExercise:
+    id: str
+    prompt_ru: str
+    before_particle_ja: str
+    after_particle_ja: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class GrammarRule:
     id: str
     title: str
     construction_id: str
+    exercises: tuple[GrammarExercise, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

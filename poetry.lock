@@ -421,7 +421,7 @@ mypy_extensions = ">=1.2.0"
 
 [[package]]
 name = "llp-native"
-version = "0.1.0"
+version = "0.2.0"
 description = "C++ memory model and review scheduler for Language Learning Platform"
 optional = false
 python-versions = ">=3.12,<3.13"
@@ -1002,4 +1002,4 @@ kafka = ["confluent-kafka"]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.12,<3.13"
-content-hash = "c362d280a51626909c22eb560587083b0a4f0ee91e7cfb4e38ef76a569bd49d9"
+content-hash = "49c28c530e0eb84610f344bbbcd6f518a98fe37486913e08fab806a0a07fbf0c"

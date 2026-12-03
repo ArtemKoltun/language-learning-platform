@@ -4,7 +4,7 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "llp-native"
-version = "0.1.0"
+version = "0.2.0"
 description = "C++ memory model and review scheduler for Language Learning Platform"
 requires-python = ">=3.12,<3.13"
 

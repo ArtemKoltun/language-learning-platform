@@ -1,3 +1,4 @@
+#include "llp/grammar.hpp"
 #include "llp/scheduler.hpp"
 
 #include <pybind11/native_enum.h>
@@ -9,7 +10,24 @@ using namespace pybind11::literals;
 using namespace llp::study;
 
 PYBIND11_MODULE(_core, module) {
-    module.doc() = "Memory model and card scheduling rules";
+    module.doc() = "Memory model, card scheduling, and grammar checking";
+
+    using llp::grammar::Construction;
+    using llp::grammar::Diagnosis;
+    py::native_enum<Construction>(module, "GrammarConstruction", "enum.Enum")
+        .value("TOPIC_WA_DESU", Construction::topic_wa_desu)
+        .value("NOUN_NO_NOUN", Construction::noun_no_noun)
+        .finalize();
+    py::native_enum<Diagnosis>(module, "GrammarDiagnosis", "enum.Enum")
+        .value("CORRECT", Diagnosis::correct)
+        .value("MISSING_PARTICLE", Diagnosis::missing_particle)
+        .value("WRONG_PARTICLE", Diagnosis::wrong_particle)
+        .value("MISSING_DESU", Diagnosis::missing_desu)
+        .value("INCORRECT", Diagnosis::incorrect)
+        .finalize();
+    module.def("grammar_particle", &llp::grammar::particle, "construction"_a);
+    module.def("check_grammar", &llp::grammar::check,
+               "construction"_a, "submitted"_a, "before_particle"_a, "after_particle"_a);
 
     py::native_enum<CardPhase>(module, "CardPhase", "enum.Enum")
         .value("UNSEEN", CardPhase::unseen)
