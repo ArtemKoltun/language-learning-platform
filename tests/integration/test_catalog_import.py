@@ -1,3 +1,4 @@
+import json
 import sqlite3
 import sys
 from contextlib import closing
@@ -5,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from llp.bootstrap import import_catalog_main
+from llp.modules.catalog.adapters.json_catalog import JsonCatalog
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
@@ -24,6 +26,7 @@ pair: ru-ja
 title: Предметы
 vocabulary_ids: [bag]
 """
+_JSON_DEMO = Path(__file__).resolve().parents[2] / "vaults" / "ru-ja-vault.json"
 
 
 def _note(vault: Path, relative_path: str, properties: str) -> Path:
@@ -145,3 +148,50 @@ def test_cli_reports_bad_vault(
     assert import_catalog_main() == 1
     assert "Import failed:" in capsys.readouterr().err
     assert not database.exists()
+
+
+def test_cli_imports_json_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    database = tmp_path / "catalog.sqlite3"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["llp-import-catalog", "--database", str(database), "--catalog", str(_JSON_DEMO)],
+    )
+
+    assert import_catalog_main() == 0
+    active = SqliteCatalog(database).load()
+    assert active is not None
+    assert len(active.vocabulary) == 4
+    assert active.vocabulary[0].accepted_ja == ("雪", "ゆき")
+    assert active.lessons[0].vocabulary_ids[0] == active.vocabulary[0].id
+    assert sum(len(rule.exercises) for rule in active.grammar) == 2
+
+
+@pytest.mark.parametrize(
+    ("invalid_content", "error"),
+    [
+        ('{"pair":"ru-ja","pair":"en-ja","lessons":[]}', "duplicate JSON key 'pair'"),
+        ('{"pair":"en-ja","lessons":[]}', "Input should be 'ru-ja'"),
+        (
+            json.dumps(
+                {
+                    "pair": "ru-ja",
+                    "lessons": [{"id": "lesson", "title": "Урок", "vocabulary_ids": ["unknown"]}],
+                }
+            ),
+            "invalid reference 'unknown'",
+        ),
+    ],
+)
+def test_invalid_json_keeps_active_catalog(
+    tmp_path: Path, invalid_content: str, error: str
+) -> None:
+    store = SqliteCatalog(tmp_path / "catalog.sqlite3")
+    active = import_catalog(JsonCatalog(_JSON_DEMO), store)
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text(invalid_content, encoding="utf-8")
+
+    with pytest.raises(CatalogImportError, match=error):
+        import_catalog(JsonCatalog(invalid), store)
+
+    assert store.load() == active
