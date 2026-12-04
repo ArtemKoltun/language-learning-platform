@@ -3,6 +3,8 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, StringConstraints
 
+from llp.modules.grading.public import GraderUnavailable
+
 from .practice import ChangedExercise, Feedback, GrammarPractice, LessonSummary, Prompt
 
 
@@ -45,5 +47,7 @@ def grammar_router(practice: GrammarPractice) -> APIRouter:
             raise HTTPException(status_code=404, detail="Exercise not found") from error
         except ChangedExercise as error:
             raise HTTPException(status_code=409, detail="The exercise has changed") from error
+        except GraderUnavailable as error:
+            raise HTTPException(status_code=503, detail="Online grading unavailable") from error
 
     return router

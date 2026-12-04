@@ -38,6 +38,7 @@ export function Feedback({ result, nextCard }: Props) {
       >
         {verdicts[result.verdict]}
       </h2>
+      {result.semantic && <p>Проверено ИИ: {result.semantic.explanation_ru}</p>}
       {result.answer_ja && (
         <p className={styles.japanese} lang="ja">
           {result.answer_ja}

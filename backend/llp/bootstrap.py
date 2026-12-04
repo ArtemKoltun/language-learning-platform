@@ -6,6 +6,7 @@ import sys
 from collections.abc import Callable
 from datetime import UTC, datetime
 from importlib.resources import as_file, files
+from os import getenv
 from pathlib import Path
 
 import uvicorn
@@ -17,6 +18,8 @@ from llp.modules.catalog.adapters.json_catalog import JsonCatalog
 from llp.modules.catalog.adapters.obsidian import ObsidianVault
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.application.import_vault import CatalogImportError, import_catalog
+from llp.modules.grading.gemini import DEFAULT_MODEL, GeminiGrader
+from llp.modules.grading.public import SemanticGrader
 from llp.modules.grammar.http import grammar_router
 from llp.modules.grammar.native import NativeGrammarChecker
 from llp.modules.grammar.practice import GrammarPractice
@@ -65,6 +68,7 @@ def create_study_app(
     clock: Callable[[], datetime] | None = None,
     *,
     frontend: Path | None = None,
+    grader: SemanticGrader | None = None,
 ) -> FastAPI:
     def utc_now() -> datetime:
         return datetime.now(UTC)
@@ -77,10 +81,10 @@ def create_study_app(
     app.include_router(
         study_router(
             SelectNext(catalog, store, now),
-            SubmitAnswer(store, NativeReviewPolicy(), now),
+            SubmitAnswer(store, NativeReviewPolicy(), now, grader),
         )
     )
-    app.include_router(grammar_router(GrammarPractice(catalog, NativeGrammarChecker())))
+    app.include_router(grammar_router(GrammarPractice(catalog, NativeGrammarChecker(), grader)))
     app.include_router(
         statistics_router(
             store,
@@ -101,6 +105,12 @@ def study_main() -> int:
     args = parser.parse_args()
     if args.frontend is not None and not (args.frontend / "index.html").is_file():
         parser.error("--frontend must point to a built UI directory containing index.html")
-    app = create_study_app(args.database, frontend=args.frontend)
+    key = getenv("GEMINI_API_KEY", "").strip()
+    model = getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    try:
+        grader = GeminiGrader(key, model) if key else None
+    except ValueError as error:
+        parser.error(str(error))
+    app = create_study_app(args.database, frontend=args.frontend, grader=grader)
     uvicorn.run(app, host="127.0.0.1", port=args.port)
     return 0

@@ -6,7 +6,7 @@ import styles from "./study.module.css";
 
 interface Props {
   busy: boolean;
-  error: boolean;
+  error: false | "send" | "online";
   submit: (submission: Submission) => void;
 }
 
@@ -63,14 +63,20 @@ export function AnswerForm({ busy, error, submit }: Props) {
         }}
         onKeyDown={checkComposition}
       />
-      {error && <p role="alert">Ответ не отправился. Попробуйте ещё раз.</p>}
+      {error && (
+        <p role="alert">
+          {error === "online"
+            ? "Онлайн-проверка недоступна. Попробуйте ещё раз."
+            : "Ответ не отправился. Попробуйте ещё раз."}
+        </p>
+      )}
       <div className={styles.actions}>
         <button
           className={styles.primary}
           type="submit"
           disabled={!written || busy}
         >
-          {busy ? "Отправляем…" : "Проверить"}
+          {busy ? "Проверяем…" : "Проверить"}
         </button>
         <button
           className={styles.secondary}
