@@ -10,6 +10,7 @@ from os import getenv
 from pathlib import Path
 
 import uvicorn
+from dotenv import dotenv_values
 from fastapi import FastAPI
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -105,8 +106,9 @@ def study_main() -> int:
     args = parser.parse_args()
     if args.frontend is not None and not (args.frontend / "index.html").is_file():
         parser.error("--frontend must point to a built UI directory containing index.html")
-    key = getenv("GEMINI_API_KEY", "").strip()
-    model = getenv("GEMINI_MODEL", DEFAULT_MODEL)
+    settings = dotenv_values(".env", interpolate=False, encoding="utf-8-sig")
+    key = getenv("GEMINI_API_KEY", settings.get("GEMINI_API_KEY") or "").strip()
+    model = getenv("GEMINI_MODEL", settings.get("GEMINI_MODEL") or DEFAULT_MODEL)
     try:
         grader = GeminiGrader(key, model) if key else None
     except ValueError as error:

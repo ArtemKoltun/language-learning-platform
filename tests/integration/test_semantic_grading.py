@@ -4,10 +4,13 @@ import sys
 from contextlib import closing
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import Mock
 from urllib.request import Request
 
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
+from llp import bootstrap
 from llp.bootstrap import create_study_app, import_catalog_main
 from llp.modules.grading import gemini
 
@@ -60,6 +63,31 @@ def _gemini_response(verdict: str = "correct", similarity: float = 0.91) -> Byte
             }
         ).encode()
     )
+
+
+@pytest.mark.parametrize("use_environment", [False, True])
+def test_study_cli_loads_gemini_settings_from_dotenv(
+    database: Path, monkeypatch: pytest.MonkeyPatch, use_environment: bool
+) -> None:
+    monkeypatch.chdir(database.parent)
+    (database.parent / ".env").write_text(
+        "GEMINI_API_KEY='file-key'\nGEMINI_MODEL=file-model\n", encoding="utf-8-sig"
+    )
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    expected = ("file-key", "file-model")
+    if use_environment:
+        expected = ("env-key", "env-model")
+        monkeypatch.setenv("GEMINI_API_KEY", expected[0])
+        monkeypatch.setenv("GEMINI_MODEL", expected[1])
+
+    grader = Mock(wraps=gemini.GeminiGrader)
+    monkeypatch.setattr(bootstrap, "GeminiGrader", grader)
+    monkeypatch.setattr(uvicorn, "run", Mock())
+    monkeypatch.setattr(sys, "argv", ["llp-study", "--database", str(database)])
+
+    assert bootstrap.study_main() == 0
+    grader.assert_called_once_with(*expected)
 
 
 def test_exact_and_revealed_answers_do_not_call_gemini(

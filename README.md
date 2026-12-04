@@ -128,19 +128,24 @@ poetry run llp-study --database catalog.sqlite3 --frontend frontend/dist
 и короткое объяснение. Для расписания используется вердикт, а оценку близости
 можно посмотреть в поле `semantic` ответа API.
 
-Создай ключ в [Google AI Studio](https://aistudio.google.com/apikey). Затем в
-терминале Bash или Zsh, из которого запускаешь сервер, выполни:
+Создай ключ в [Google AI Studio](https://aistudio.google.com/apikey). Из корня
+репозитория создай локальный файл `.env` по шаблону и открой его в редакторе:
 
 ```bash
-printf 'Ключ Gemini: '
-IFS= read -rs GEMINI_API_KEY
-printf '\n'
-export GEMINI_API_KEY
+test -e .env || cp .env.example .env
+```
+
+Заполни `GEMINI_API_KEY` в `.env`. Git игнорирует этот файл. После обновления
+зависимостей запусти сервер из корня репозитория:
+
+```bash
+poetry install
 poetry run llp-study --database defense.sqlite3 --frontend frontend/dist
 ```
 
 Для другой базы укажи её путь. По умолчанию используется `gemini-3.5-flash-lite`.
-Модель можно выбрать переменной `GEMINI_MODEL`. Без ключа работает локальная
+Модель можно выбрать переменной `GEMINI_MODEL`. Переменные окружения имеют
+приоритет над значениями из `.env`. Без ключа работает локальная
 проверка по эталонам. При таймауте или ошибке API показ остаётся открытым, и ответ
 можно отправить повторно. Если модель вернула «не удалось оценить», приложение
 сохраняет непроверенную попытку без изменения расписания.
