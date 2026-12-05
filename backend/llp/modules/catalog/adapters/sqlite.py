@@ -6,6 +6,8 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import NotRequired, TypedDict, cast
 
+from llp.modules.grading.public import AnswerScript
+
 from ..domain import CatalogSnapshot, GrammarExercise, GrammarRule, Lesson, Vocabulary
 
 
@@ -14,6 +16,7 @@ class _StoredVocabulary(TypedDict):
     prompt_ru: str
     answer_ja: str
     accepted_ja: list[str]
+    required_script: NotRequired[str | None]
 
 
 class _StoredLesson(TypedDict):
@@ -28,6 +31,8 @@ class _StoredExercise(TypedDict):
     prompt_ru: str
     before_particle_ja: str
     after_particle_ja: list[str]
+    accepted_ja: NotRequired[list[str]]
+    required_script: NotRequired[str | None]
 
 
 class _StoredRule(TypedDict):
@@ -82,7 +87,11 @@ class SqliteCatalog:
         return CatalogSnapshot(
             vocabulary=tuple(
                 Vocabulary(
-                    item["id"], item["prompt_ru"], item["answer_ja"], tuple(item["accepted_ja"])
+                    item["id"],
+                    item["prompt_ru"],
+                    item["answer_ja"],
+                    tuple(item["accepted_ja"]),
+                    AnswerScript(script) if (script := item.get("required_script")) else None,
                 )
                 for item in data["vocabulary"]
             ),
@@ -97,6 +106,10 @@ class SqliteCatalog:
                             exercise["prompt_ru"],
                             exercise["before_particle_ja"],
                             tuple(exercise["after_particle_ja"]),
+                            tuple(exercise.get("accepted_ja", ())),
+                            AnswerScript(script)
+                            if (script := exercise.get("required_script"))
+                            else None,
                         )
                         for exercise in rule.get("exercises", [])
                     ),

@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from llp.modules.grading.public import AnswerScript
+
 
 @dataclass(frozen=True, slots=True)
 class Vocabulary:
@@ -7,6 +9,7 @@ class Vocabulary:
     prompt_ru: str
     answer_ja: str
     accepted_ja: tuple[str, ...]
+    required_script: AnswerScript | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,6 +18,8 @@ class GrammarExercise:
     prompt_ru: str
     before_particle_ja: str
     after_particle_ja: tuple[str, ...]
+    accepted_ja: tuple[str, ...] = ()
+    required_script: AnswerScript | None = None
 
 
 @dataclass(frozen=True, slots=True)

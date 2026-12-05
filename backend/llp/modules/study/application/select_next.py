@@ -85,6 +85,7 @@ class SelectNext:
                 word.accepted_ja,
                 now,
                 state.version if state is not None else 0,
+                required_script=word.required_script,
             )
             txn.issue(card)
             return card

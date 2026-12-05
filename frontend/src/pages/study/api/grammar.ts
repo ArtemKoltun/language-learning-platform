@@ -1,5 +1,5 @@
 import { postJson, request } from "../../../shared/api/http";
-import type { SemanticAssessment } from "./study";
+import type { AnswerScript } from "./study";
 
 export interface GrammarLesson {
   id: string;
@@ -13,6 +13,7 @@ export interface GrammarPrompt {
   rule_title: string;
   prompt_ru: string;
   revision: string;
+  required_script: AnswerScript | null;
 }
 
 export interface GrammarFeedback {
@@ -23,10 +24,9 @@ export interface GrammarFeedback {
     | "missing_desu"
     | "incorrect"
     | "revealed"
-    | "unverified";
+    | "wrong_script";
   particle: string;
   accepted_ja: string[];
-  semantic: SemanticAssessment | null;
 }
 
 export async function grammarLessons(

@@ -11,7 +11,8 @@
       "id": "demo-nature-mountain",
       "prompt_ru": "гора",
       "answer_ja": "山",
-      "accepted_ja": ["やま"]
+      "accepted_ja": ["やま"],
+      "required_script": "kanji"
     },
     {
       "id": "demo-nature-river",
@@ -49,7 +50,9 @@
           "id": "river-water",
           "prompt_ru": "Речная вода.",
           "before_particle_ja": "川",
-          "after_particle_ja": ["水", "みず"]
+          "after_particle_ja": ["水", "みず"],
+          "accepted_ja": ["川の水", "川のみず", "かわのみず"],
+          "required_script": "hiragana"
         }
       ]
     }

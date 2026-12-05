@@ -6,21 +6,18 @@ export interface Lesson {
   word_count: number;
 }
 
+export type AnswerScript = "hiragana" | "kanji";
+
 export interface Presentation {
   id: string;
   lesson_id: string;
   word_id: string;
   prompt_ru: string;
+  required_script: AnswerScript | null;
 }
 
 export type Submission =
   { action: "answer"; answer: string } | { action: "dont_know" };
-
-export interface SemanticAssessment {
-  verdict: "correct" | "incorrect" | "unverified";
-  similarity: number;
-  explanation_ru: string;
-}
 
 export interface ReviewResult {
   verdict: "correct" | "incorrect" | "unverified";
@@ -28,7 +25,7 @@ export interface ReviewResult {
   accepted_ja: string[];
   next_due_at: string | null;
   first_recall: "remembered" | "not_remembered" | null;
-  semantic: SemanticAssessment | null;
+  script_mismatch: AnswerScript | null;
 }
 
 const presentations = "/api/study/presentations";

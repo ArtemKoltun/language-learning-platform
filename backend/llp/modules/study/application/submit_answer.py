@@ -2,9 +2,7 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from uuid import UUID
 
-from llp.modules.grading.public import SemanticAssessment, SemanticGrader
-
-from ..domain import Action, AnswerResult, Phase, Presentation, Progress, Submission, Verdict
+from ..domain import AnswerResult, Phase, Presentation, Progress, Submission, Verdict
 from .ports import ReviewPolicy, StudyStore, StudyTransaction
 
 
@@ -22,12 +20,10 @@ class SubmitAnswer:
         store: StudyStore,
         policy: ReviewPolicy,
         clock: Callable[[], datetime],
-        grader: SemanticGrader | None = None,
     ) -> None:
         self._store = store
         self._policy = policy
         self._clock = clock
-        self._grader = grader
 
     def execute(self, presentation_id: UUID, submission: Submission) -> AnswerResult:
         with self._store.transaction() as txn:
@@ -35,26 +31,7 @@ class SubmitAnswer:
             if saved is not None:
                 return saved
             now = max(self._clock(), card.presented_at)
-            verdict = submission.grade(card)
-            if (
-                self._grader is None
-                or submission.action is not Action.ANSWER
-                or verdict is Verdict.CORRECT
-            ):
-                return self._record(txn, card, current, submission, now, verdict)
-
-        assert submission.answer is not None
-        semantic = self._grader.assess(
-            prompt_ru=card.prompt_ru, answer=submission.answer, accepted_ja=card.accepted_ja
-        )
-        # A concurrent submission may have finished while Gemini was responding.
-        with self._store.transaction() as txn:
-            card, current, saved = self._load(txn, presentation_id)
-            if saved is not None:
-                return saved
-            return self._record(
-                txn, card, current, submission, now, Verdict(semantic.verdict), semantic
-            )
+            return self._record(txn, card, current, submission, now, submission.grade(card))
 
     @staticmethod
     def _load(
@@ -80,7 +57,6 @@ class SubmitAnswer:
         submission: Submission,
         now: datetime,
         verdict: Verdict,
-        semantic: SemanticAssessment | None = None,
     ) -> AnswerResult:
         if verdict is Verdict.UNVERIFIED:
             result = AnswerResult(
@@ -89,7 +65,6 @@ class SubmitAnswer:
                 (),
                 current.due_at if current else None,
                 current.phase if current else Phase.UNSEEN,
-                semantic=semantic,
             )
             txn.record(card, submission, now, result, None)
             return result
@@ -104,13 +79,13 @@ class SubmitAnswer:
         )
         result = AnswerResult(
             verdict,
-            card.answer_ja,
-            card.accepted_ja,
+            card.example_ja,
+            card.allowed_ja,
             progress.due_at,
             progress.phase,
             schedule.first_recall,
             schedule.predicted_retention,
-            semantic,
+            card.script_mismatch(submission.answer),
         )
         txn.record(card, submission, now, result, progress)
         return result

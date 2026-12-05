@@ -1,1 +1,1 @@
-"""Semantic answer assessment."""
+"""Local answer assessment."""

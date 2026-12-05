@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from llp.bootstrap import create_study_app, import_catalog_main
 from llp.modules.catalog.adapters.sqlite import SqliteCatalog
 from llp.modules.catalog.public import CatalogSnapshot, Lesson, Vocabulary
+from llp.modules.grading.public import AnswerScript
 
 _PRESENTATIONS = "/api/study/presentations"
 _LESSON = {"lesson_id": "demo-first-lesson"}
@@ -185,3 +186,59 @@ def test_failed_progress_write_rolls_back_the_attempt(database: Path) -> None:
 
         conn.execute("DROP TRIGGER reject_progress")
         assert client.post(url, json={"action": "dont_know"}).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("answer", "verdict", "script_mismatch"),
+    [
+        (" 食べる ", "correct", None),
+        ("たべる", "incorrect", "kanji"),
+        ("taberu", "incorrect", None),
+    ],
+)
+def test_required_spelling_is_snapshotted_and_graded_after_restart(
+    database: Path, answer: str, verdict: str, script_mismatch: str | None
+) -> None:
+    store = SqliteCatalog(database)
+    word = Vocabulary("eat", "есть", "たべる", ("たべる", "食べる"), AnswerScript.KANJI)
+    lesson = Lesson("spelling", "Написание", (word.id,), ())
+    snapshot = CatalogSnapshot((word,), (), (lesson,))
+    store.replace(snapshot)
+    clock = Clock()
+    with _client(database, clock) as client:
+        card = client.post(_PRESENTATIONS, json={"lesson_id": lesson.id}).json()
+        assert card["required_script"] == "kanji"
+        assert "accepted_ja" not in card
+
+    store.replace(replace(snapshot, vocabulary=(replace(word, required_script=None),)))
+    with _client(database, clock) as client:
+        assert client.post(_PRESENTATIONS, json={"lesson_id": lesson.id}).json() == card
+        url = f"{_PRESENTATIONS}/{card['id']}/answer"
+        response = client.post(url, json={"action": "answer", "answer": answer})
+        assert response.status_code == 200
+        result = response.json()
+        assert result["verdict"] == verdict
+        assert result["script_mismatch"] == script_mismatch
+        assert result["answer_ja"] == "食べる"
+        assert result["accepted_ja"] == ["食べる"]
+        assert client.post(url, json={"action": "dont_know"}).json() == result
+
+
+def test_old_presentation_with_mixed_spelling_survives_database_upgrade(database: Path) -> None:
+    word = Vocabulary("t-shirt", "футболка", "Tシャツ", ("Tシャツ",))
+    lesson = Lesson("clothes", "Одежда", (word.id,), ())
+    SqliteCatalog(database).replace(CatalogSnapshot((word,), (), (lesson,)))
+    clock = Clock()
+    with _client(database, clock) as client:
+        card = client.post(_PRESENTATIONS, json={"lesson_id": lesson.id}).json()
+
+    with closing(sqlite3.connect(database)) as conn:
+        conn.execute("ALTER TABLE study_presentations DROP COLUMN required_script")
+
+    with _client(database, clock) as client:
+        assert client.post(_PRESENTATIONS, json={"lesson_id": lesson.id}).json() == card
+        result = client.post(
+            f"{_PRESENTATIONS}/{card['id']}/answer", json={"action": "answer", "answer": "Tシャツ"}
+        ).json()
+        assert result["verdict"] == "correct"
+        assert result["script_mismatch"] is None

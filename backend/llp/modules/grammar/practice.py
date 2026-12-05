@@ -3,10 +3,9 @@ from dataclasses import dataclass
 from enum import StrEnum
 from hashlib import sha256
 from typing import Protocol
-from unicodedata import normalize
 
 from llp.modules.catalog.public import CatalogReader, CatalogSnapshot, GrammarExercise, GrammarRule
-from llp.modules.grading.public import SemanticAssessment, SemanticGrader
+from llp.modules.grading.public import AnswerScript, allowed_spellings, normalize_grammar
 
 
 class Diagnosis(StrEnum):
@@ -16,7 +15,7 @@ class Diagnosis(StrEnum):
     MISSING_DESU = "missing_desu"
     INCORRECT = "incorrect"
     REVEALED = "revealed"
-    UNVERIFIED = "unverified"
+    WRONG_SCRIPT = "wrong_script"
 
 
 class GrammarChecker(Protocol):
@@ -41,6 +40,7 @@ class Prompt:
     rule_title: str
     prompt_ru: str
     revision: str
+    required_script: AnswerScript | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,40 +48,32 @@ class Feedback:
     diagnosis: Diagnosis
     particle: str
     accepted_ja: tuple[str, ...]
-    semantic: SemanticAssessment | None = None
 
 
 class ChangedExercise(ValueError):
     """A previously displayed prompt is no longer current."""
 
 
-def _japanese(text: str) -> str:
-    return "".join(normalize("NFC", text).split()).removesuffix("。")
-
-
 def _prompt(rule: GrammarRule, exercise: GrammarExercise) -> Prompt:
-    content = json.dumps(
-        (
-            rule.title,
-            rule.construction_id,
-            exercise.prompt_ru,
-            exercise.before_particle_ja,
-            exercise.after_particle_ja,
-        ),
-        ensure_ascii=False,
+    content: tuple[object, ...] = (
+        rule.title,
+        rule.construction_id,
+        exercise.prompt_ru,
+        exercise.before_particle_ja,
+        exercise.after_particle_ja,
     )
+    if exercise.accepted_ja or exercise.required_script is not None:
+        content += (exercise.accepted_ja, exercise.required_script)
+    revision = sha256(json.dumps(content, ensure_ascii=False).encode()).hexdigest()
     return Prompt(
-        rule.id, exercise.id, rule.title, exercise.prompt_ru, sha256(content.encode()).hexdigest()
+        rule.id, exercise.id, rule.title, exercise.prompt_ru, revision, exercise.required_script
     )
 
 
 class GrammarPractice:
-    def __init__(
-        self, catalog: CatalogReader, checker: GrammarChecker, grader: SemanticGrader | None = None
-    ) -> None:
+    def __init__(self, catalog: CatalogReader, checker: GrammarChecker) -> None:
         self._catalog = catalog
         self._checker = checker
-        self._grader = grader
 
     def _supported(self, catalog: CatalogSnapshot) -> dict[str, GrammarRule]:
         return {
@@ -135,22 +127,24 @@ class GrammarPractice:
 
         particle = self._checker.particle(rule.construction_id)
         assert particle is not None
-        before = _japanese(exercise.before_particle_ja)
-        after = tuple(dict.fromkeys(_japanese(item) for item in exercise.after_particle_ja))
-        accepted = tuple(before + particle + item for item in after)
+        before = normalize_grammar(exercise.before_particle_ja)
+        after = tuple(dict.fromkeys(map(normalize_grammar, exercise.after_particle_ja)))
+        variants = (
+            tuple(dict.fromkeys(map(normalize_grammar, exercise.accepted_ja)))
+            if exercise.accepted_ja
+            else tuple(before + particle + item for item in after)
+        )
+        accepted = allowed_spellings(variants, exercise.required_script)
         if answer is None:
             return Feedback(Diagnosis.REVEALED, particle, accepted)
 
-        diagnosis = self._checker.check(rule.construction_id, _japanese(answer), before, after)
-        if self._grader is None or diagnosis is Diagnosis.CORRECT:
-            return Feedback(diagnosis, particle, accepted)
+        written = normalize_grammar(answer)
+        if written in accepted:
+            return Feedback(Diagnosis.CORRECT, particle, accepted)
+        if written in variants:
+            return Feedback(Diagnosis.WRONG_SCRIPT, particle, accepted)
 
-        semantic = self._grader.assess(
-            prompt_ru=exercise.prompt_ru,
-            answer=answer,
-            accepted_ja=accepted,
-            construction=f"{rule.title} (целевая частица {particle})",
-        )
-        if semantic.verdict != "incorrect":
-            diagnosis = Diagnosis(semantic.verdict)
-        return Feedback(diagnosis, particle, accepted, semantic)
+        diagnosis = self._checker.check(rule.construction_id, written, before, after)
+        if diagnosis is Diagnosis.CORRECT:
+            diagnosis = Diagnosis.INCORRECT
+        return Feedback(diagnosis, particle, accepted)

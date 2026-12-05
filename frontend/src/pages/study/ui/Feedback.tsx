@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import type { ReviewResult } from "../api/study";
+import { scriptInstruction } from "./scriptInstruction";
 import styles from "./study.module.css";
 
 const dueDate = new Intl.DateTimeFormat("ru-RU", {
@@ -38,7 +39,9 @@ export function Feedback({ result, nextCard }: Props) {
       >
         {verdicts[result.verdict]}
       </h2>
-      {result.semantic && <p>Проверено ИИ: {result.semantic.explanation_ru}</p>}
+      {result.script_mismatch && (
+        <p>{scriptInstruction[result.script_mismatch]}</p>
+      )}
       {result.answer_ja && (
         <p className={styles.japanese} lang="ja">
           {result.answer_ja}

@@ -1,15 +1,19 @@
 import { useEffect, useRef } from "react";
 
+import type { AnswerScript } from "../api/study";
 import type { GrammarFeedback } from "../api/grammar";
 import { useGrammarPractice } from "../model/useGrammarPractice";
 import { AnswerForm } from "./AnswerForm";
+import { scriptInstruction } from "./scriptInstruction";
 import styles from "./study.module.css";
 
 function GrammarResult({
   feedback,
+  requiredScript,
   next,
 }: {
   feedback: GrammarFeedback;
+  requiredScript: AnswerScript | null;
   next: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -20,7 +24,7 @@ function GrammarResult({
     missing_desu: "Пропущено です",
     incorrect: "Ответ отличается от примера",
     revealed: "Пример ответа",
-    unverified: "Ответ не удалось оценить",
+    wrong_script: "Нужно другое написание",
   };
   useEffect(() => {
     heading.current?.focus();
@@ -37,8 +41,8 @@ function GrammarResult({
       >
         {titles[feedback.diagnosis]}
       </h2>
-      {feedback.semantic && (
-        <p>Проверено ИИ: {feedback.semantic.explanation_ru}</p>
+      {feedback.diagnosis === "wrong_script" && requiredScript && (
+        <p>{scriptInstruction[requiredScript]}</p>
       )}
       {(feedback.diagnosis === "missing_particle" ||
         feedback.diagnosis === "wrong_particle") && (
@@ -168,7 +172,11 @@ export function GrammarPractice() {
         {prompt &&
           view.state === "exercise" &&
           (view.feedback ? (
-            <GrammarResult feedback={view.feedback} next={practice.next} />
+            <GrammarResult
+              feedback={view.feedback}
+              requiredScript={prompt.required_script}
+              next={practice.next}
+            />
           ) : (
             <>
               <p className={styles.instruction}>
@@ -180,6 +188,7 @@ export function GrammarPractice() {
                 key={prompt.revision}
                 busy={busy}
                 error={practice.answerError}
+                requiredScript={prompt.required_script}
                 submit={(answer) => void practice.submit(answer)}
               />
             </>

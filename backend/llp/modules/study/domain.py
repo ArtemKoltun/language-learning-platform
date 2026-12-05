@@ -4,7 +4,7 @@ from enum import StrEnum
 from unicodedata import normalize
 from uuid import UUID
 
-from llp.modules.grading.public import SemanticAssessment
+from llp.modules.grading.public import AnswerScript, allowed_spellings
 
 
 class Phase(StrEnum):
@@ -51,6 +51,24 @@ class Presentation:
     presented_at: datetime
     card_version: int
     closed: bool = False
+    required_script: AnswerScript | None = None
+
+    @property
+    def allowed_ja(self) -> tuple[str, ...]:
+        return allowed_spellings(self.accepted_ja, self.required_script)
+
+    @property
+    def example_ja(self) -> str:
+        allowed = self.allowed_ja
+        return self.answer_ja if self.answer_ja in allowed else allowed[0]
+
+    def script_mismatch(self, answer: str | None) -> AnswerScript | None:
+        if answer is None or self.required_script is None:
+            return None
+        spelling = normalize("NFC", answer.strip())
+        if spelling in self.accepted_ja and not self.required_script.matches(spelling):
+            return self.required_script
+        return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,7 +86,7 @@ class Submission:
     def grade(self, card: Presentation) -> Verdict:
         if self.action is Action.TIMEOUT:
             return Verdict.UNVERIFIED
-        if self.answer is not None and normalize("NFC", self.answer.strip()) in card.accepted_ja:
+        if self.answer is not None and normalize("NFC", self.answer.strip()) in card.allowed_ja:
             return Verdict.CORRECT
         return Verdict.INCORRECT
 
@@ -91,4 +109,4 @@ class AnswerResult:
     phase: Phase
     first_recall: FirstRecall | None = None
     predicted_retention: float | None = None
-    semantic: SemanticAssessment | None = None
+    script_mismatch: AnswerScript | None = None

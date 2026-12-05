@@ -99,6 +99,7 @@ export function StudyPage() {
               key={view.card.id}
               busy={busy}
               error={session.answerError}
+              requiredScript={view.card.required_script}
               submit={(submission) => void session.submitAnswer(submission)}
             />
           </>
