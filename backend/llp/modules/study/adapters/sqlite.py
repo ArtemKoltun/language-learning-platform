@@ -2,12 +2,11 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
-from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID
 
-from llp.modules.grading.public import SemanticAssessment
+from llp.modules.grading.public import AnswerScript
 
 from ..application.ports import StudyTransaction
 from ..domain import AnswerResult, FirstRecall, Phase, Presentation, Progress, Submission, Verdict
@@ -31,7 +30,8 @@ CREATE TABLE IF NOT EXISTS study_presentations (
     accepted_ja TEXT NOT NULL,
     presented_at TEXT NOT NULL,
     card_version INTEGER NOT NULL,
-    closed INTEGER NOT NULL DEFAULT 0
+    closed INTEGER NOT NULL DEFAULT 0,
+    required_script TEXT
 );
 CREATE UNIQUE INDEX IF NOT EXISTS study_one_open_per_lesson
     ON study_presentations (lesson_id) WHERE closed = 0;
@@ -49,10 +49,6 @@ CREATE TABLE IF NOT EXISTS study_attempts (
     predicted_retention REAL
 );
 CREATE INDEX IF NOT EXISTS study_attempts_by_day ON study_attempts (answered_at, verdict);
-CREATE TABLE IF NOT EXISTS study_semantic_assessments (
-    presentation_id TEXT PRIMARY KEY NOT NULL REFERENCES study_attempts (presentation_id),
-    payload TEXT NOT NULL
-);
 """
 
 
@@ -62,6 +58,11 @@ class SqliteStudy:
         with closing(sqlite3.connect(path, autocommit=True)) as conn:
             conn.executescript(_SCHEMA)
             initialize_outbox(conn)
+            conn.execute("BEGIN IMMEDIATE")
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(study_presentations)")}
+            if "required_script" not in columns:
+                conn.execute("ALTER TABLE study_presentations ADD COLUMN required_script TEXT")
+            conn.execute("COMMIT")
 
     def counts_for_day(self, day: date) -> dict[Verdict, int]:
         since = datetime.combine(day, time.min, tzinfo=UTC)
@@ -100,6 +101,7 @@ def _presentation(row: sqlite3.Row | None) -> Presentation | None:
         datetime.fromisoformat(row["presented_at"]),
         row["card_version"],
         bool(row["closed"]),
+        AnswerScript(row["required_script"]) if row["required_script"] is not None else None,
     )
 
 
@@ -154,8 +156,9 @@ class _Session:
         self._conn.execute(
             """
             INSERT INTO study_presentations (
-                id, lesson_id, word_id, prompt_ru, answer_ja, accepted_ja, presented_at, card_version
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                id, lesson_id, word_id, prompt_ru, answer_ja, accepted_ja, presented_at,
+                card_version, required_script
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 str(presentation.id),
@@ -166,6 +169,7 @@ class _Session:
                 json.dumps(presentation.accepted_ja, ensure_ascii=False),
                 presentation.presented_at.isoformat(),
                 presentation.card_version,
+                presentation.required_script,
             ),
         )
 
@@ -177,10 +181,7 @@ class _Session:
     def result(self, card: Presentation) -> AnswerResult | None:
         row = self._conn.execute(
             """
-            SELECT attempt.*, semantic.payload AS semantic_payload
-            FROM study_attempts AS attempt
-            LEFT JOIN study_semantic_assessments AS semantic USING (presentation_id)
-            WHERE attempt.presentation_id = ?
+            SELECT * FROM study_attempts WHERE presentation_id = ?
             """,
             (str(card.id),),
         ).fetchone()
@@ -188,16 +189,15 @@ class _Session:
             return None
         verdict = Verdict(row["verdict"])
         reveal = verdict is not Verdict.UNVERIFIED
-        payload = row["semantic_payload"]
         return AnswerResult(
             verdict,
-            card.answer_ja if reveal else None,
-            card.accepted_ja if reveal else (),
+            card.example_ja if reveal else None,
+            card.allowed_ja if reveal else (),
             datetime.fromisoformat(row["next_due_at"]) if row["next_due_at"] is not None else None,
             Phase(row["phase"]),
             FirstRecall(row["first_recall"]) if row["first_recall"] is not None else None,
             row["predicted_retention"],
-            SemanticAssessment(**json.loads(payload)) if payload is not None else None,
+            card.script_mismatch(row["submitted_answer"]) if reveal else None,
         )
 
     def record(
@@ -227,11 +227,6 @@ class _Session:
                 result.predicted_retention,
             ),
         )
-        if result.semantic is not None:
-            self._conn.execute(
-                "INSERT INTO study_semantic_assessments (presentation_id, payload) VALUES (?, ?)",
-                (str(card.id), json.dumps(asdict(result.semantic), ensure_ascii=False)),
-            )
         if progress is not None:
             self._conn.execute(
                 """

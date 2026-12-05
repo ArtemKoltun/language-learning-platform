@@ -5,6 +5,8 @@ from unicodedata import normalize
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
+from llp.modules.grading.public import AnswerScript
+
 from ..application.import_vault import CatalogImportError, CatalogNote
 from ..domain import GrammarExercise, GrammarRule, Lesson, Vocabulary
 
@@ -20,6 +22,7 @@ class _Word(_Record):
     prompt_ru: _Text
     answer_ja: _Text
     accepted_ja: list[_Text] = Field(default_factory=list)
+    required_script: Literal["hiragana", "kanji"] | None = None
 
 
 class _Exercise(_Record):
@@ -27,6 +30,8 @@ class _Exercise(_Record):
     prompt_ru: _Text
     before_particle_ja: _Text
     after_particle_ja: Annotated[list[_Text], Field(min_length=1)]
+    accepted_ja: list[_Text] = Field(default_factory=list)
+    required_script: Literal["hiragana", "kanji"] | None = None
 
 
 class _Rule(_Record):
@@ -76,7 +81,11 @@ class JsonCatalog:
             answer = normalize("NFC", word.answer_ja)
             variants = (normalize("NFC", variant) for variant in word.accepted_ja)
             material = Vocabulary(
-                word.id, word.prompt_ru, answer, tuple(dict.fromkeys((answer, *variants)))
+                word.id,
+                word.prompt_ru,
+                answer,
+                tuple(dict.fromkeys((answer, *variants))),
+                AnswerScript(word.required_script) if word.required_script is not None else None,
             )
             notes.append(CatalogNote(f"{self._path}: vocabulary[{index}]", material))
 
@@ -94,6 +103,10 @@ class JsonCatalog:
                         entry.prompt_ru,
                         entry.before_particle_ja,
                         tuple(entry.after_particle_ja),
+                        tuple(entry.accepted_ja),
+                        AnswerScript(entry.required_script)
+                        if entry.required_script is not None
+                        else None,
                     )
                 )
             notes.append(

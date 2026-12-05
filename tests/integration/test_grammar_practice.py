@@ -46,7 +46,8 @@ def test_offline_grammar_through_native_checker(
         prompts = client.get(f"{_GRAMMAR}/exercises", params={"lesson_id": _LESSON}).json()
         assert len(prompts) == 2
         prompt = next(item for item in prompts if item["exercise_id"] == exercise)
-        assert set(prompt) == {"rule_id", "exercise_id", "rule_title", "prompt_ru", "revision"}
+        assert prompt["required_script"] is None
+        assert "accepted_ja" not in prompt
         response = client.post(
             f"{_GRAMMAR}/answer",
             json={
@@ -118,11 +119,21 @@ exercises:
         }
         assert client.post(f"{_GRAMMAR}/answer", json=payload).json()["diagnosis"] == "correct"
         note.write_text(
-            note.read_text(encoding="utf-8").replace("Книга Мэри.", "Книга госпожи Мэри."),
+            note.read_text(encoding="utf-8").replace(
+                "after_particle_ja: [本, ほん]",
+                "after_particle_ja: [本, ほん]\n    accepted_ja: [メアリーさんのほん]",
+            ),
             encoding="utf-8",
         )
         assert import_catalog_main() == 0
         assert client.post(f"{_GRAMMAR}/answer", json=payload).status_code == 409
+        (revised,) = client.get(
+            f"{_GRAMMAR}/exercises", params={"lesson_id": "custom-lesson"}
+        ).json()
+        payload["revision"] = revised["revision"]
+        response = client.post(f"{_GRAMMAR}/answer", json=payload).json()
+        assert response["diagnosis"] == "incorrect"
+        assert response["accepted_ja"] == ["メアリーさんのほん"]
 
 
 def test_catalog_from_before_grammar_pr_still_opens(
@@ -141,3 +152,43 @@ def test_catalog_from_before_grammar_pr_still_opens(
         monkeypatch.setattr(sys, "argv", ["llp-import-catalog", "--database", str(database)])
         assert import_catalog_main() == 0
         assert client.get(f"{_GRAMMAR}/lessons").json()[0]["exercise_count"] == 2
+
+
+@pytest.mark.parametrize(
+    ("answer", "diagnosis"),
+    [
+        (" かわの　みず。 ", "correct"),
+        ("川の水", "wrong_script"),
+        ("川のみず", "wrong_script"),
+        ("kawa no mizu", "incorrect"),
+        ("川を水", "wrong_particle"),
+        (None, "revealed"),
+    ],
+)
+def test_json_grammar_uses_complete_variants_and_required_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: str | None, diagnosis: str
+) -> None:
+    catalog = Path(__file__).parents[2] / "vaults" / "ru-ja-vault.json"
+    db = tmp_path / "study.sqlite3"
+    monkeypatch.setattr(
+        sys, "argv", ["llp-import-catalog", "--database", str(db), "--catalog", str(catalog)]
+    )
+    assert import_catalog_main() == 0
+    with _client(db) as client:
+        prompts = client.get(f"{_GRAMMAR}/exercises", params={"lesson_id": "demo-nature"}).json()
+        prompt = next(item for item in prompts if item["exercise_id"] == "river-water")
+        assert prompt["required_script"] == "hiragana"
+        assert "accepted_ja" not in prompt
+        response = client.post(
+            f"{_GRAMMAR}/answer",
+            json={
+                "lesson_id": "demo-nature",
+                "rule_id": prompt["rule_id"],
+                "exercise_id": prompt["exercise_id"],
+                "revision": prompt["revision"],
+                "answer": answer,
+            },
+        )
+        assert response.status_code == 200
+        assert response.json()["diagnosis"] == diagnosis
+        assert response.json()["accepted_ja"] == ["かわのみず"]

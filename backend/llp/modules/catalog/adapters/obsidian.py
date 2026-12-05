@@ -5,6 +5,8 @@ from unicodedata import normalize
 import yaml
 from yaml.nodes import MappingNode, Node, ScalarNode
 
+from llp.modules.grading.public import AnswerScript
+
 from ..application.import_vault import CatalogImportError, CatalogNote
 from ..domain import GrammarExercise, GrammarRule, Lesson, Vocabulary
 
@@ -60,6 +62,11 @@ def _texts(metadata: dict[str, object], field: str) -> tuple[str, ...]:
     return tuple(_text(value, field) for value in values)
 
 
+def _required_script(metadata: dict[str, object]) -> AnswerScript | None:
+    value = metadata.get("required_script")
+    return AnswerScript(_text(value, "required_script")) if value is not None else None
+
+
 def _exercises(metadata: dict[str, object]) -> tuple[GrammarExercise, ...]:
     values = metadata.get("exercises", [])
     if not isinstance(values, list):
@@ -83,6 +90,8 @@ def _exercises(metadata: dict[str, object]) -> tuple[GrammarExercise, ...]:
                 _text(entry.get("prompt_ru"), "exercises.prompt_ru"),
                 _text(entry.get("before_particle_ja"), "exercises.before_particle_ja"),
                 endings,
+                _texts(entry, "accepted_ja"),
+                _required_script(entry),
             )
         )
     return tuple(exercises)
@@ -104,6 +113,7 @@ def _material(path: Path, expected_type: str) -> Vocabulary | GrammarRule | Less
             prompt_ru=_text(metadata.get("prompt_ru"), "prompt_ru"),
             answer_ja=answer,
             accepted_ja=tuple(dict.fromkeys((answer, *alternatives))),
+            required_script=_required_script(metadata),
         )
 
     title = _text(metadata.get("title"), "title")

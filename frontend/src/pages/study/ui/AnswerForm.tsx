@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 
-import type { Submission } from "../api/study";
+import type { AnswerScript, Submission } from "../api/study";
+import { scriptInstruction } from "./scriptInstruction";
 import styles from "./study.module.css";
 
 interface Props {
   busy: boolean;
-  error: false | "send" | "online";
+  error: boolean;
+  requiredScript?: AnswerScript | null;
   submit: (submission: Submission) => void;
 }
 
-export function AnswerForm({ busy, error, submit }: Props) {
+export function AnswerForm({ busy, error, requiredScript, submit }: Props) {
   const [answer, setAnswer] = useState("");
   const input = useRef<HTMLInputElement>(null);
   const composing = useRef(false);
@@ -42,11 +44,15 @@ export function AnswerForm({ busy, error, submit }: Props) {
       <label className={styles.label} htmlFor="study-answer">
         Ответ на японском
       </label>
+      {requiredScript && (
+        <p id="answer-script">{scriptInstruction[requiredScript]}</p>
+      )}
       <input
         ref={input}
         id="study-answer"
         className={styles.answerInput}
         lang="ja"
+        aria-describedby={requiredScript ? "answer-script" : undefined}
         placeholder="Введите ответ"
         value={answer}
         readOnly={busy}
@@ -63,13 +69,7 @@ export function AnswerForm({ busy, error, submit }: Props) {
         }}
         onKeyDown={checkComposition}
       />
-      {error && (
-        <p role="alert">
-          {error === "online"
-            ? "Онлайн-проверка недоступна. Попробуйте ещё раз."
-            : "Ответ не отправился. Попробуйте ещё раз."}
-        </p>
-      )}
+      {error && <p role="alert">Ответ не отправился. Попробуйте ещё раз.</p>}
       <div className={styles.actions}>
         <button
           className={styles.primary}

@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from typing import Protocol
 
+from llp.modules.grading.public import allowed_spellings, normalize_grammar
+
 from ..domain import CatalogSnapshot, GrammarRule, Lesson, Vocabulary
 
 
@@ -39,8 +41,23 @@ def import_catalog(source: CatalogSource, writer: CatalogWriter) -> CatalogSnaps
             )
         notes_by_id[material.id] = note
         if isinstance(material, Vocabulary):
+            if not allowed_spellings(material.accepted_ja, material.required_script):
+                raise CatalogImportError(f"{note.location}: no answer matches required_script")
             vocabulary.append(material)
         elif isinstance(material, GrammarRule):
+            for exercise in material.exercises:
+                variants = tuple(map(normalize_grammar, exercise.accepted_ja))
+                if variants and not all(variants):
+                    raise CatalogImportError(
+                        f"{note.location}: empty accepted_ja variant for {exercise.id!r}"
+                    )
+                if exercise.required_script is not None and not allowed_spellings(
+                    variants, exercise.required_script
+                ):
+                    raise CatalogImportError(
+                        f"{note.location}: {exercise.id!r} requires an accepted_ja variant "
+                        "matching required_script"
+                    )
             grammar.append(material)
         else:
             lessons.append(material)

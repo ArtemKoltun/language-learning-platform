@@ -23,9 +23,7 @@ export function useStudySession() {
   const [lessonId, setLessonId] = useState<string>();
   const [view, setView] = useState<View>({ state: "idle" });
   const [busy, setBusy] = useState(false);
-  const [answerError, setAnswerError] = useState<false | "send" | "online">(
-    false,
-  );
+  const [answerError, setAnswerError] = useState(false);
   const inFlight = useRef(false);
 
   useEffect(() => {
@@ -89,11 +87,7 @@ export function useStudySession() {
       if (error instanceof HttpError && error.status === 409) {
         setView({ state: "stale" });
       } else {
-        setAnswerError(
-          error instanceof HttpError && error.status === 503
-            ? "online"
-            : "send",
-        );
+        setAnswerError(true);
       }
     } finally {
       inFlight.current = false;

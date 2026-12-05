@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from llp.modules.grading.public import GraderUnavailable, SemanticAssessment
+from llp.modules.grading.public import AnswerScript
 
 from ..application.select_next import MissingLesson, SelectNext
 from ..application.submit_answer import MissingPresentation, StalePresentation, SubmitAnswer
@@ -30,6 +30,7 @@ class PresentationResponse(BaseModel):
     word_id: str
     prompt_ru: str
     presented_at: datetime
+    required_script: AnswerScript | None
 
 
 class _WrittenAnswer(BaseModel):
@@ -55,7 +56,7 @@ class AnswerResponse(BaseModel):
     phase: Phase
     first_recall: FirstRecall | None
     predicted_retention: float | None
-    semantic: SemanticAssessment | None
+    script_mismatch: AnswerScript | None
 
 
 def study_router(select: SelectNext, submit: SubmitAnswer) -> APIRouter:
@@ -92,8 +93,6 @@ def study_router(select: SelectNext, submit: SubmitAnswer) -> APIRouter:
             raise HTTPException(
                 status_code=409, detail="This card has changed. Request the next presentation."
             ) from error
-        except GraderUnavailable as error:
-            raise HTTPException(status_code=503, detail="Online grading unavailable") from error
         return AnswerResponse.model_validate(result)
 
     return router
