@@ -16,12 +16,19 @@ export interface Presentation {
 export type Submission =
   { action: "answer"; answer: string } | { action: "dont_know" };
 
+export interface SemanticAssessment {
+  verdict: "correct" | "incorrect" | "unverified";
+  similarity: number;
+  explanation_ru: string;
+}
+
 export interface ReviewResult {
   verdict: "correct" | "incorrect" | "unverified";
   answer_ja: string | null;
   accepted_ja: string[];
   next_due_at: string | null;
   first_recall: "remembered" | "not_remembered" | null;
+  semantic: SemanticAssessment | null;
 }
 
 const presentations = "/api/study/presentations";

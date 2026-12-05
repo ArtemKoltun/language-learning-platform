@@ -20,6 +20,7 @@ function GrammarResult({
     missing_desu: "Пропущено です",
     incorrect: "Ответ отличается от примера",
     revealed: "Пример ответа",
+    unverified: "Ответ не удалось оценить",
   };
   useEffect(() => {
     heading.current?.focus();
@@ -36,6 +37,9 @@ function GrammarResult({
       >
         {titles[feedback.diagnosis]}
       </h2>
+      {feedback.semantic && (
+        <p>Проверено ИИ: {feedback.semantic.explanation_ru}</p>
+      )}
       {(feedback.diagnosis === "missing_particle" ||
         feedback.diagnosis === "wrong_particle") && (
         <p>

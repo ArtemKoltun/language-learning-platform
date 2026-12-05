@@ -4,6 +4,8 @@ from enum import StrEnum
 from unicodedata import normalize
 from uuid import UUID
 
+from llp.modules.grading.public import SemanticAssessment
+
 
 class Phase(StrEnum):
     UNSEEN = "unseen"
@@ -89,3 +91,4 @@ class AnswerResult:
     phase: Phase
     first_recall: FirstRecall | None = None
     predicted_retention: float | None = None
+    semantic: SemanticAssessment | None = None

@@ -6,6 +6,7 @@ from typing import Protocol
 from unicodedata import normalize
 
 from llp.modules.catalog.public import CatalogReader, CatalogSnapshot, GrammarExercise, GrammarRule
+from llp.modules.grading.public import SemanticAssessment, SemanticGrader
 
 
 class Diagnosis(StrEnum):
@@ -15,6 +16,7 @@ class Diagnosis(StrEnum):
     MISSING_DESU = "missing_desu"
     INCORRECT = "incorrect"
     REVEALED = "revealed"
+    UNVERIFIED = "unverified"
 
 
 class GrammarChecker(Protocol):
@@ -46,6 +48,7 @@ class Feedback:
     diagnosis: Diagnosis
     particle: str
     accepted_ja: tuple[str, ...]
+    semantic: SemanticAssessment | None = None
 
 
 class ChangedExercise(ValueError):
@@ -73,9 +76,12 @@ def _prompt(rule: GrammarRule, exercise: GrammarExercise) -> Prompt:
 
 
 class GrammarPractice:
-    def __init__(self, catalog: CatalogReader, checker: GrammarChecker) -> None:
+    def __init__(
+        self, catalog: CatalogReader, checker: GrammarChecker, grader: SemanticGrader | None = None
+    ) -> None:
         self._catalog = catalog
         self._checker = checker
+        self._grader = grader
 
     def _supported(self, catalog: CatalogSnapshot) -> dict[str, GrammarRule]:
         return {
@@ -131,9 +137,20 @@ class GrammarPractice:
         assert particle is not None
         before = _japanese(exercise.before_particle_ja)
         after = tuple(dict.fromkeys(_japanese(item) for item in exercise.after_particle_ja))
-        diagnosis = (
-            Diagnosis.REVEALED
-            if answer is None
-            else self._checker.check(rule.construction_id, _japanese(answer), before, after)
+        accepted = tuple(before + particle + item for item in after)
+        if answer is None:
+            return Feedback(Diagnosis.REVEALED, particle, accepted)
+
+        diagnosis = self._checker.check(rule.construction_id, _japanese(answer), before, after)
+        if self._grader is None or diagnosis is Diagnosis.CORRECT:
+            return Feedback(diagnosis, particle, accepted)
+
+        semantic = self._grader.assess(
+            prompt_ru=exercise.prompt_ru,
+            answer=answer,
+            accepted_ja=accepted,
+            construction=f"{rule.title} (целевая частица {particle})",
         )
-        return Feedback(diagnosis, particle, tuple(before + particle + item for item in after))
+        if semantic.verdict != "incorrect":
+            diagnosis = Diagnosis(semantic.verdict)
+        return Feedback(diagnosis, particle, accepted, semantic)

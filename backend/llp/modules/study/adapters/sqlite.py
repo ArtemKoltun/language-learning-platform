@@ -2,9 +2,12 @@ import json
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing, contextmanager
+from dataclasses import asdict
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from uuid import UUID
+
+from llp.modules.grading.public import SemanticAssessment
 
 from ..application.ports import StudyTransaction
 from ..domain import AnswerResult, FirstRecall, Phase, Presentation, Progress, Submission, Verdict
@@ -46,6 +49,10 @@ CREATE TABLE IF NOT EXISTS study_attempts (
     predicted_retention REAL
 );
 CREATE INDEX IF NOT EXISTS study_attempts_by_day ON study_attempts (answered_at, verdict);
+CREATE TABLE IF NOT EXISTS study_semantic_assessments (
+    presentation_id TEXT PRIMARY KEY NOT NULL REFERENCES study_attempts (presentation_id),
+    payload TEXT NOT NULL
+);
 """
 
 
@@ -169,12 +176,19 @@ class _Session:
 
     def result(self, card: Presentation) -> AnswerResult | None:
         row = self._conn.execute(
-            "SELECT * FROM study_attempts WHERE presentation_id = ?", (str(card.id),)
+            """
+            SELECT attempt.*, semantic.payload AS semantic_payload
+            FROM study_attempts AS attempt
+            LEFT JOIN study_semantic_assessments AS semantic USING (presentation_id)
+            WHERE attempt.presentation_id = ?
+            """,
+            (str(card.id),),
         ).fetchone()
         if row is None:
             return None
         verdict = Verdict(row["verdict"])
         reveal = verdict is not Verdict.UNVERIFIED
+        payload = row["semantic_payload"]
         return AnswerResult(
             verdict,
             card.answer_ja if reveal else None,
@@ -183,6 +197,7 @@ class _Session:
             Phase(row["phase"]),
             FirstRecall(row["first_recall"]) if row["first_recall"] is not None else None,
             row["predicted_retention"],
+            SemanticAssessment(**json.loads(payload)) if payload is not None else None,
         )
 
     def record(
@@ -212,6 +227,11 @@ class _Session:
                 result.predicted_retention,
             ),
         )
+        if result.semantic is not None:
+            self._conn.execute(
+                "INSERT INTO study_semantic_assessments (presentation_id, payload) VALUES (?, ?)",
+                (str(card.id), json.dumps(asdict(result.semantic), ensure_ascii=False)),
+            )
         if progress is not None:
             self._conn.execute(
                 """
